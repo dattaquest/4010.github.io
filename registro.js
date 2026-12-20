@@ -73,14 +73,46 @@
         client:{...hints, width:window.screen?.width, height:window.screen?.height,
           tablet:navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1}};
       const response = await post(data);
-      // Only a visit over IPv6 requests the optional secondary IPv4.
-      if (response.status !== 202 || event.action !== 'visit' || !enabled() || !window.AbortSignal?.timeout) return;
-      const ip = await fetch('https://api.ipify.org?format=json', {...options, signal:AbortSignal.timeout(3000)});
-      if (!ip.ok) return;
-      const ipv4 = (await ip.json()).ip;
-      if (enabled() && view === data.view && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(ipv4))
-        await post({version:2, action:'ipv4', visitor:data.visitor, view, ipv4});
+      if (event.action !== 'visit' || !enabled() || !window.AbortSignal?.timeout) return;
+      // 202 asks for IPv4, 200 for missing network details, 201 for both.
+      let ipv4;
+      if (response.status === 202 || response.status === 201) {
+        try {
+          const ip = await fetch('https://api.ipify.org?format=json', {...options, signal:AbortSignal.timeout(3000)});
+          if (ip.ok) ipv4 = (await ip.json()).ip;
+          if (enabled() && view === data.view && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(ipv4)) {
+            await post({version:2, action:'ipv4', visitor:data.visitor, view, ipv4});
+          } else ipv4 = undefined;
+        } catch { ipv4 = undefined; }
+      }
+      if (response.status === 200 || response.status === 201) await networkHint(data,ipv4);
     } catch { /* Las descargas siguen funcionando aunque falle la medición. */ }
+  }
+
+  // Only keep the next lookup time locally, never an IP or a provider profile.
+  async function networkHint(data,ipv4) {
+    if (!enabled() || view !== data.view) return;
+    const retryKey = 'la4010:networkRetry';
+    const now = Date.now();
+    try {
+      if (Number(localStorage.getItem(retryKey)) > now) return;
+      localStorage.setItem(retryKey,String(now + 1800000));
+    } catch {}
+    const response = await fetch('https://api.ipapi.is/' + (ipv4 ? '?q='+encodeURIComponent(ipv4) : ''),
+      {...options, signal:AbortSignal.timeout(4000)});
+    if (response.status === 429) {
+      const retry = Number(response.headers.get('retry-after'));
+      const delay = Math.max(86400, Number.isFinite(retry) ? retry : 0);
+      try { localStorage.setItem(retryKey,String(now + delay * 1000)); } catch {}
+    }
+    if (!response.ok || !enabled() || view !== data.view) return;
+    const net = await response.json();
+    const company = typeof net.company === 'string' ? net.company : net.company?.name;
+    const provider = (typeof net.asn === 'string' ? net.asn.replace(/^AS[0-9]+\s+/,'') : net.asn?.org) || company;
+    if (typeof provider !== 'string' || !provider.trim() || !enabled() || view !== data.view) return;
+    await post({version:2, action:'network', visitor:data.visitor, view:data.view,
+      ip:net.ip, provider:provider.trim().slice(0,160),
+      country:net.location?.country_code || net.country, city:net.location?.city || net.city});
   }
 
   function visit(restored = false) {
