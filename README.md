@@ -1,0 +1,18 @@
+# La 4010 · ChatLine para Android
+
+[**Descargar La 4010**](https://dattaquest.github.io/4010.github.io/) · [Todas las versiones](https://github.com/dattaquest/4010.github.io/releases)
+
+En la página de descargas podés elegir una versión y tocar el nombre del archivo `.apk`. Los archivos **Source code** de GitHub contienen el sitio web.
+
+## Publicar una versión
+
+Para quienes tienen permiso de escritura en el repositorio.
+
+1. Abrí [New release](https://github.com/dattaquest/4010.github.io/releases/new) y elegí o creá una etiqueta única para la versión, por ejemplo `v1.0.0`.
+2. Agregá el título y las novedades. Si es una versión de prueba, marcá **Set as a pre-release**.
+3. En **Attach binaries**, adjuntá los APK firmados para distribución pública. Usá nombres que permitan distinguir las variantes y esperá a que termine la carga.
+4. Hacé clic en **Publish release** y [comprobá la descarga](https://dattaquest.github.io/4010.github.io/).
+
+La página consulta las publicaciones de GitHub al abrirse y al tocar el botón de actualizar. Muestra los adjuntos de cada versión y destaca la publicación estable más reciente con APK. Si tiene varios APK, permite elegir entre ellos. Los borradores quedan fuera de la lista.
+
+Cada adjunto debe pesar [menos de 2 GiB](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas). Para publicar una actualización alcanza con crear otra release. No hace falta editar el sitio ni subir los APK a la rama `main`.
