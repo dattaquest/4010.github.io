@@ -1,6 +1,6 @@
 # La 4010 · ChatLine para Android
 
-[**Descargar La 4010**](https://dattaquest.github.io/4010.github.io/) · [Todas las versiones](https://github.com/dattaquest/4010.github.io/releases)
+[**Descargar La 4010**](https://dattaquest.github.io/4010.github.io/) · [Todas las versiones](https://dattaquest.github.io/4010.github.io/releases.html)
 
 En la página de descargas podés elegir una versión y tocar el nombre del archivo `.apk`. Los archivos **Source code** de GitHub contienen el sitio web.
 
@@ -16,3 +16,7 @@ Para quienes tienen permiso de escritura en el repositorio.
 La página consulta las publicaciones de GitHub al abrirse y al tocar el botón de actualizar. Muestra los adjuntos de cada versión y destaca la publicación estable más reciente con APK. Si tiene varios APK, permite elegir entre ellos. Los borradores quedan fuera de la lista.
 
 Cada adjunto debe pesar [menos de 2 GiB](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas). Para publicar una actualización alcanza con crear otra release. No hace falta editar el sitio ni subir los APK a la rama `main`.
+
+## Estadísticas
+
+Inicio y [Releases](https://dattaquest.github.io/4010.github.io/releases.html) distinguen las visitas, los clics de descarga y las salidas a GitHub. Los clics indican intención de descarga. El contador público de cada archivo proviene de GitHub y puede incluir descargas desde otras páginas. Las preferencias se administran desde **Privacidad y estadísticas**.

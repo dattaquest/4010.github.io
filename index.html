@@ -8,10 +8,11 @@
   <meta name="description" content="Descargá el APK de La 4010 ChatLine para Android. Consultá las versiones publicadas y cómo instalar la app.">
   <link rel="icon" href="./icono.svg" type="image/svg+xml">
   <link rel="preload" href="./dm-sans.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="./estilos.css">
-  <script src="./releases.js" defer></script>
+  <link rel="stylesheet" href="./estilos.css?v=2">
+  <script src="./registro.js?v=1" defer></script>
+  <script src="./releases.js?v=2" defer></script>
 </head>
-<body>
+<body data-page="index">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="github" viewBox="0 0 24 24">
       <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.37.96.11-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.46-2.31 1.2-3.12-.12-.29-.52-1.47.12-3.07 0 0 .98-.32 3.2 1.19a11 11 0 0 1 5.82 0c2.21-1.51 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.07a4.47 4.47 0 0 1 1.2 3.12c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
@@ -42,8 +43,8 @@
     <div class="wrap top">
       <a class="brand" href="./"><img src="./icono.svg" alt="" width="40" height="40">La 4010</a>
       <nav aria-label="Navegación">
-        <a href="#releases">Releases</a>
-        <a class="repo" href="https://github.com/dattaquest/4010.github.io">
+        <a href="./releases.html">Releases</a>
+        <a data-source="repo" class="repo" href="https://github.com/dattaquest/4010.github.io">
           <svg aria-hidden="true"><use href="#github"/></svg>GitHub<svg class="small" aria-hidden="true"><use href="#out"/></svg>
         </a>
       </nav>
@@ -86,13 +87,13 @@
           <div id="message" class="message" role="status">
             <svg aria-hidden="true"><use href="#box"/></svg>
             <strong id="status">Descargas en GitHub</strong>
-            <p id="hint">Abrí Releases en GitHub para ver los archivos disponibles.</p>
+            <p id="hint">Consultá los archivos en <a href="https://github.com/dattaquest/4010.github.io/releases">GitHub Releases</a>.</p>
           </div>
           <div id="list"></div>
           <button id="more" hidden>Ver más versiones</button>
         </div>
-        <a class="all" href="https://github.com/dattaquest/4010.github.io/releases">
-          Ver releases en GitHub <svg class="small" aria-hidden="true"><use href="#out"/></svg>
+        <a class="all" href="./releases.html">
+          Ver todas las versiones
         </a>
       </aside>
     </div>
@@ -100,7 +101,7 @@
     <section id="instalacion" aria-labelledby="guide" tabindex="-1">
       <h2 id="guide">Cómo instalar el APK</h2>
       <ol>
-        <li><h3>Descargá el archivo</h3><p>Elegí una versión en <a href="#releases">Releases</a> y tocá el nombre del APK desde tu Android.</p></li>
+        <li><h3>Descargá el archivo</h3><p>Elegí una versión en <a href="./releases.html">Releases</a> y tocá el nombre del APK desde tu Android.</p></li>
         <li><h3>Abrí el APK</h3><p>Buscalo en Descargas. Si Android te pide permiso, habilitalo solo si confiás en el origen.</p></li>
         <li><h3>Instalá La 4010</h3><p>Tocá «Instalar» y después «Abrir». Para hablar en una sala, permití el uso del micrófono.</p></li>
       </ol>
@@ -108,7 +109,17 @@
   </main>
   <footer class="wrap">
     <span>La 4010 · ChatLine</span>
+    <button type="button" class="privacy" id="privacy-open" aria-haspopup="dialog">Privacidad y estadísticas</button>
     <span><b>18+</b> Exclusivo para mayores de 18 años</span>
   </footer>
+  <dialog id="privacy" aria-labelledby="privacy-heading">
+    <h2 id="privacy-heading">Privacidad y estadísticas</h2>
+    <p>Para medir el uso de La 4010, DattaQuest registra durante 30 días las visitas, los enlaces a GitHub y los clics en archivos, con fecha, página y versión.</p>
+    <p>Se usa un identificador aleatorio de este navegador. El registro incluye IP, ubicación aproximada, proveedor, navegador, sistema, dispositivo y tamaño de pantalla cuando están disponibles. En conexiones IPv6 se puede consultar a ipify para conocer también la IPv4.</p>
+    <p>Solo la cuenta propietaria puede ver estos datos. Podés desactivar los próximos registros sin afectar las descargas. GitHub aloja los archivos y mantiene sus propios contadores.</p>
+    <label><input type="checkbox" id="privacy-off"> Desactivar estadísticas en este navegador</label>
+    <p id="privacy-info" role="status"></p>
+    <form method="dialog"><button type="submit" class="primary">Cerrar</button></form>
+  </dialog>
 </body>
 </html>

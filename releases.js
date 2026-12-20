@@ -59,9 +59,17 @@ function published(item) {
   };
 }
 
-function fileLink(file) {
+function labelAsset(link, file, tag, source) {
+  link.dataset.source = source;
+  link.dataset.tag = tag;
+  link.dataset.filename = file.name;
+  link.dataset.assetId = String(file.id);
+}
+
+function fileLink(file, tag) {
   const link = el('a', 'file');
   link.href = file.browser_download_url;
+  labelAsset(link, file, tag, 'file');
   const name = el('span', 'filename');
   const count = file.download_count.toLocaleString('es-AR');
   const downloads = count + (file.download_count === 1 ? ' descarga' : ' descargas');
@@ -83,15 +91,19 @@ function entry(release, featured, open) {
   info.append(title, el('small', '', label + date.format(release.published)));
   summary.append(info, icon('down', true));
   details.append(summary);
-  for (const file of release.files) details.append(fileLink(file));
+  for (const file of release.files) details.append(fileLink(file, release.tag));
   const notes = el('a', 'notes', 'Notas de la versión');
   notes.href = releasesURL + '/tag/' + encodeURIComponent(release.tag);
+  notes.dataset.source = 'notes';
+  notes.dataset.tag = release.tag;
   notes.append(icon('out', true));
   details.append(notes);
   return details;
 }
 
 function mainAction(featured) {
+  if (!cta) return;
+  for (const field of ['source','tag','assetId','filename']) delete cta.dataset[field];
   const version = byId('version');
   version.hidden = !featured;
   cta.onclick = null;
@@ -108,6 +120,7 @@ function mainAction(featured) {
     cta.onclick = () => { byId(id).open = true; };
   } else {
     cta.href = first.browser_download_url;
+    labelAsset(cta, first, featured.tag, 'primary');
   }
   const text = multiple ? 'Elegir APK' : featured.preview ? 'Descargar prueba' : 'Descargar APK';
   cta.replaceChildren(icon(multiple ? 'down' : 'download'), el('span', '', text));
@@ -119,6 +132,12 @@ function message(status, hint) {
   byId('status').textContent = status;
   byId('hint').textContent = hint;
   byId('message').hidden = false;
+  if (cta && !releases.length) {
+    const fallback = el('a', 'fallback', 'Abrir GitHub Releases');
+    fallback.href = releasesURL;
+    fallback.dataset.source = 'releases';
+    byId('hint').append(fallback);
+  }
 }
 
 function render(append) {
