@@ -20,3 +20,7 @@ Cada adjunto debe pesar [menos de 2 GiB](https://docs.github.com/en/repositories
 ## Estadísticas
 
 Inicio y [Releases](https://dattaquest.github.io/4010.github.io/releases.html) distinguen las visitas, los clics de descarga y las salidas a GitHub. Los clics indican intención de descarga. El contador público de cada archivo proviene de GitHub y puede incluir descargas desde otras páginas. Las preferencias se administran desde **Privacidad y estadísticas**.
+
+Con Control Global de Privacidad (GPC), La 4010 agrupa las visitas y los clics por sesión de pestaña. Solo envía estos eventos al servicio de DattaQuest. El servidor usa los datos de la conexión, sin buscar otra dirección IP ni consultar servicios externos para completar la ubicación. La señal GPC por sí sola no identifica a Brave.
+
+La opción «Desactivar estadísticas» y la señal «No rastrear» (DNT) detienen los registros. Si el navegador bloquea la comunicación con DattaQuest, los enlaces de descarga siguen funcionando. En «Privacidad y estadísticas» podés consultar si el servidor recibió la visita.

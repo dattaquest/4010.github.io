@@ -3,36 +3,52 @@
   const endpoint = 'https://dattaquest-consultacuit.sizedhatch64.chatgpt.site/api/4010';
   const page = document.body.dataset.page;
   const key = 'la4010:visitor';
+  const tabKey = 'la4010:tab';
   const optKey = 'la4010:off';
   const privacy = document.getElementById('privacy');
   const checkbox = document.getElementById('privacy-off');
   const info = document.getElementById('privacy-info');
-  const privateMode = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+  // GPC limits this site's measurement to the current tab and our own service.
+  // An explicit opt-out or Do Not Track stops all events.
+  const internal = navigator.globalPrivacyControl === true;
+  const dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1';
   let off = false;
-  let visitor, view, hints = {};
+  let visitor, view, brave = false, hints = {};
   const uuid = () => crypto.randomUUID?.() || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,
     n => (n ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> n / 4).toString(16));
-  const enabled = () => !off && !privateMode && !document.prerendering;
+  const sessionOnly = document.getElementById('privacy-session');
+  const normal = document.getElementById('privacy-normal');
+  // A cached copy of the old HTML may lack the new privacy notice.
+  const enabled = () => !off && !dnt && !document.prerendering && (!internal || !!sessionOnly);
+  if (sessionOnly) sessionOnly.hidden = !internal;
+  if (normal) normal.hidden = internal;
+
+  function forgetVisitor() {
+    visitor = view = null;
+    try { sessionStorage.removeItem(tabKey); } catch {}
+    try { localStorage.removeItem(key); } catch {}
+  }
 
   function preference() {
     try { off = localStorage.getItem(optKey) === '1'; } catch {}
-    checkbox.checked = privateMode || off;
-    checkbox.disabled = privateMode;
-    if (privateMode) info.textContent = 'Tu navegador pidió que no se registren estadísticas.';
+    checkbox.checked = dnt || off;
+    checkbox.disabled = dnt;
+    if (off || dnt) forgetVisitor();
+    info.textContent = dnt ? 'Tu navegador indicó «No rastrear». Las estadísticas están desactivadas.'
+      : off ? 'Estadísticas desactivadas.' : '';
   }
   preference();
   document.getElementById('privacy-open').onclick = () => privacy.showModal();
   checkbox.onchange = () => {
     off = checkbox.checked;
-    visitor = view = null;
+    forgetVisitor();
     try {
       localStorage.setItem(optKey, off ? '1' : '0');
-      if (off) localStorage.removeItem(key);
-      info.textContent = 'Preferencia guardada.';
+      info.textContent = off ? 'Estadísticas desactivadas.' : 'Estadísticas activadas.';
     } catch {
       info.textContent = 'El navegador solo permite aplicar esta opción en esta página.';
     }
-    if (!off) visit();
+    if (enabled()) { detectBrowser(); setTimeout(visit,0); }
   };
   window.addEventListener('storage', event => {
     if (event.key === optKey || event.key === null) {
@@ -43,9 +59,19 @@
 
   function browserId() {
     if (visitor) return visitor;
+    if (internal) {
+      // Don't read or reuse the normal 30-day browser identifier in this mode.
+      try {
+        const id = sessionStorage.getItem(tabKey);
+        if (validId(id)) return visitor = id;
+      } catch {}
+      visitor = uuid();
+      try { sessionStorage.setItem(tabKey,visitor); } catch {}
+      return visitor;
+    }
     try {
       const record = JSON.parse(localStorage.getItem(key));
-      if (record?.expires > Date.now() && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(record.id))
+      if (record?.expires > Date.now() && validId(record.id))
         return visitor = record.id;
     } catch {}
     visitor = uuid();
@@ -53,27 +79,51 @@
     return visitor;
   }
 
-  if (enabled() && navigator.userAgentData?.getHighEntropyValues) {
-    navigator.userAgentData.getHighEntropyValues(['platformVersion','model','fullVersionList']).then(data => {
+  function validId(value) {
+    return typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
+  }
+
+  async function detectBrowser() {
+    if (!enabled()) return;
+    // Only use browser-provided names. A GPC signal alone doesn't mean Brave.
+    try {
+      brave = navigator.userAgentData?.brands?.some(b => b.brand === 'Brave') ||
+        await navigator.brave?.isBrave?.() === true;
+    } catch {}
+    if (internal || !enabled() || !navigator.userAgentData?.getHighEntropyValues) return;
+    try {
+      const data = await navigator.userAgentData.getHighEntropyValues(['platformVersion','model','fullVersionList']);
       const list = data.fullVersionList || [];
       const brand = list.find(b => ['Microsoft Edge','Opera','Brave','Samsung Internet','Google Chrome'].includes(b.brand))
         || list.find(b => b.brand === 'Chromium');
       hints = {brand: brand?.brand, browserVersion: brand?.version, platformVersion: data.platformVersion, model: data.model};
-    }).catch(() => {});
+    } catch {}
   }
+  detectBrowser();
   const options = {mode:'cors', credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer'};
   function post(data) {
     return fetch(endpoint, {...options, method:'POST', keepalive:true,
       headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(data)});
   }
   async function send(event) {
+    const current = view;
     try {
       if (!enabled()) return;
-      const data = {version:2, visitor:browserId(), view, page, ...event,
-        client:{...hints, width:window.screen?.width, height:window.screen?.height,
-          tablet:navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1}};
+      // v3 requires a receiver that supports internal statistics. Old receivers
+      // reject it instead of looking up the visitor's IP with an external service.
+      const client = internal ? {} : {...hints, width:window.screen?.width, height:window.screen?.height,
+        tablet:navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1};
+      if (brave && client.brand !== 'Brave') {
+        client.brand = 'Brave';
+        delete client.browserVersion;
+      }
+      const data = {version:internal ? 3 : 2, visitor:browserId(), view, page, ...event, client};
       const response = await post(data);
-      if (event.action !== 'visit' || !enabled() || !window.AbortSignal?.timeout) return;
+      if (!enabled() || view !== current) return;
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (event.action !== 'visit') return;
+      info.textContent = 'El servidor recibió la visita a esta página.';
+      if (internal || !window.AbortSignal?.timeout) return;
       // 202 asks for IPv4, 200 for missing network details, 201 for both.
       let ipv4;
       if (response.status === 202 || response.status === 201) {
@@ -85,8 +135,12 @@
           } else ipv4 = undefined;
         } catch { ipv4 = undefined; }
       }
-      if (response.status === 200 || response.status === 201) await networkHint(data,ipv4);
-    } catch { /* Las descargas siguen funcionando aunque falle la medición. */ }
+      if (response.status === 200 || response.status === 201) await networkHint(data,ipv4).catch(() => {});
+    } catch {
+      if (enabled() && view === current) {
+        info.textContent = 'No se pudo confirmar el registro. Podés seguir usando las descargas.';
+      }
+    }
   }
 
   // Only keep the next lookup time locally, never an IP or a provider profile.
@@ -123,13 +177,13 @@
       elapsed:timing?.loadEventEnd > 0 ? Math.round(timing.loadEventEnd) : null});
   }
   function loaded() {
-    if (navigator.locks?.request && enabled()) {
+    if (!internal && navigator.locks?.request && enabled()) {
       navigator.locks.request(key, () => visit()).catch(() => visit());
     } else visit();
   }
-  if (document.readyState === 'complete') loaded();
+  if (document.readyState === 'complete') setTimeout(loaded,0);
   else window.addEventListener('load', () => setTimeout(loaded,0), {once:true});
-  document.addEventListener('prerenderingchange',loaded,{once:true});
+  document.addEventListener('prerenderingchange',() => { detectBrowser(); setTimeout(loaded,0); },{once:true});
   window.addEventListener('pagehide', () => visit());
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
