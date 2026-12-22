@@ -9,7 +9,7 @@
   <link rel="icon" href="./icono.svg" type="image/svg+xml">
   <link rel="preload" href="./dm-sans.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="./estilos.css?v=2">
-  <script src="./registro.js?v=3" defer></script>
+  <script src="./registro.js?v=4" defer></script>
   <script src="./releases.js?v=2" defer></script>
 </head>
 <body data-page="index">
@@ -115,9 +115,13 @@
   <dialog id="privacy" aria-labelledby="privacy-heading">
     <h2 id="privacy-heading">Privacidad y estadísticas</h2>
     <p>DattaQuest guarda durante 30 días las visitas a La 4010 y los clics en archivos o enlaces a GitHub. Registra la fecha, la página, el archivo y la versión. Solo la cuenta propietaria puede consultar el panel.</p>
-    <p>El registro incluye la IP de la conexión, el navegador, el sistema, el tipo de dispositivo y, cuando están disponibles, el proveedor y la ubicación aproximada.</p>
-    <p id="privacy-session" hidden>Tu navegador envía la señal de Control Global de Privacidad (GPC). Usamos un identificador temporal de esta pestaña. No consultamos tu IP en servicios externos ni pedimos el modelo o el tamaño de pantalla.</p>
-    <p id="privacy-normal">Usamos un identificador aleatorio del navegador por hasta 30 días y, si están disponibles, el modelo y el tamaño de pantalla. Para completar los datos de red podemos consultar la IP en ipwho.is o ipapi.is y pedir la IPv4 a ipify.</p>
+    <p>Registramos la IP de la conexión, el navegador, el sistema, el tipo de dispositivo y el tamaño de pantalla que informa el navegador en píxeles CSS. Estimamos la ubicación y el proveedor por IP.</p>
+    <p id="privacy-session" hidden>Tu navegador usa Control Global de Privacidad (GPC). Agrupamos los eventos en esta pestaña. Identificamos la red con una tabla local, sin consultar el modelo del equipo ni compartir tu IP para buscar el proveedor.</p>
+    <p id="privacy-normal">Usamos un identificador aleatorio del navegador por hasta 30 días y el modelo del equipo si está disponible. Para completar los datos de red podemos consultar la IP en ipwho.is o ipapi.is y pedir la IPv4 a ipify.</p>
+    <div id="privacy-ipv4" hidden>
+      <label><input type="checkbox" id="ipv4-opt-in"> Permitir que La 4010 consulte mi IPv4 pública con ipify y la registre en esta pestaña</label>
+      <p id="ipv4-info" role="status"></p>
+    </div>
     <p>Podés desactivar los próximos registros y seguir descargando. GitHub aloja los archivos y lleva sus propios contadores.</p>
     <label><input type="checkbox" id="privacy-off"> Desactivar estadísticas en este navegador</label>
     <p id="privacy-info" role="status"></p>

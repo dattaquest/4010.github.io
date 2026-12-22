@@ -8,7 +8,7 @@
   const privacy = document.getElementById('privacy');
   const checkbox = document.getElementById('privacy-off');
   const info = document.getElementById('privacy-info');
-  // GPC limits this site's measurement to the current tab and our own service.
+  // By default GPC limits measurement to this tab and our own service.
   // An explicit opt-out or Do Not Track stops all events.
   const internal = navigator.globalPrivacyControl === true;
   const dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1';
@@ -18,15 +18,66 @@
     n => (n ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> n / 4).toString(16));
   const sessionOnly = document.getElementById('privacy-session');
   const normal = document.getElementById('privacy-normal');
+  const extra = document.getElementById('privacy-ipv4');
+  const consent = document.getElementById('ipv4-opt-in');
+  const ipv4Info = document.getElementById('ipv4-info');
+  const consentKey = 'la4010:tab-ipv4';
+  const ipv4Url = 'https://api.ipify.org?format=json';
+  let pending, checkId = 0;
   // A cached copy of the old HTML may lack the new privacy notice.
-  const enabled = () => !off && !dnt && !document.prerendering && (!internal || !!sessionOnly);
+  const enabled = () => !off && !dnt && !document.prerendering && (!internal || !!(sessionOnly && extra && consent && ipv4Info));
   if (sessionOnly) sessionOnly.hidden = !internal;
   if (normal) normal.hidden = internal;
 
   function forgetVisitor() {
     visitor = view = null;
+    resetCheck();
+    try { sessionStorage.removeItem(consentKey); } catch {}
     try { sessionStorage.removeItem(tabKey); } catch {}
     try { localStorage.removeItem(key); } catch {}
+  }
+
+  function resetCheck() {
+    pending = null;
+    checkId++;
+    if (extra) extra.hidden = true;
+    if (consent) consent.checked = false;
+  }
+
+  // GPC visitors can opt into the extra IPv4 request from the privacy dialog.
+  // It is never a prerequisite for measuring an event or following a link.
+  if (internal && consent) consent.onchange = () => {
+    if (!enabled() || !pending || pending.view !== view) return;
+    try {
+      if (consent.checked) sessionStorage.setItem(consentKey,'1');
+      else sessionStorage.removeItem(consentKey);
+    } catch {}
+    requestExtra();
+  };
+  async function requestExtra() {
+    const id = ++checkId, current = pending;
+    const allowed = () => id === checkId && enabled() && consent.checked && current?.view === view;
+    if (!allowed()) {
+      ipv4Info.textContent = 'La conexión usa IPv6. Consultar también la IPv4 es opcional.';
+      return;
+    }
+    if (Date.now() - current.started > 570000) {
+      ipv4Info.textContent = 'Recargá la página para consultar la IPv4 en una visita nueva.';
+      return;
+    }
+    ipv4Info.textContent = 'Consultando la IPv4 pública…';
+    try {
+      const response = await fetch(ipv4Url, {...options, signal:AbortSignal.timeout(4000)});
+      const ipv4 = response.ok && (await response.json()).ip;
+      if (!allowed()) return;
+      if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ipv4)) throw Error('IPv4');
+      const ack = await post({version:3, action:'ipv4', ipv4Mode:'ipify-opt-in',
+        visitor:current.visitor, view:current.view, ipv4});
+      if (!ack.ok) throw Error('IPv4');
+      if (allowed()) ipv4Info.textContent = 'Se envió la IPv4 pública de esta conexión a La 4010.';
+    } catch {
+      if (allowed()) ipv4Info.textContent = 'No se pudo confirmar la IPv4. La visita mantiene su IPv6.';
+    }
   }
 
   function preference() {
@@ -53,6 +104,7 @@
   window.addEventListener('storage', event => {
     if (event.key === optKey || event.key === null) {
       visitor = view = null;
+      resetCheck();
       preference();
     }
   });
@@ -111,24 +163,41 @@
       if (!enabled()) return;
       // v3 requires a receiver that supports internal statistics. Old receivers
       // reject it instead of looking up the visitor's IP with an external service.
-      const client = internal ? {} : {...hints, width:window.screen?.width, height:window.screen?.height,
+      const client = internal ? {} : {...hints,
         tablet:navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1};
+      // Use only the CSS dimensions exposed by the browser. Do not infer panel resolution.
+      try {
+        const {width,height} = window.screen;
+        if ([width,height].every(n=>Number.isInteger(n) && n > 0 && n <= 32768)) {
+          Object.assign(client,{width,height});
+        }
+      } catch {}
       if (brave && client.brand !== 'Brave') {
         client.brand = 'Brave';
         delete client.browserVersion;
       }
       const data = {version:internal ? 3 : 2, visitor:browserId(), view, page, ...event, client};
+      if (internal && event.action === 'visit') data.ipv4Mode = 'ipify-opt-in';
       const response = await post(data);
       if (!enabled() || view !== current) return;
       if (!response.ok) throw new Error('HTTP ' + response.status);
       if (event.action !== 'visit') return;
       info.textContent = 'El servidor recibió la visita a esta página.';
-      if (internal || !window.AbortSignal?.timeout) return;
+      if (!window.AbortSignal?.timeout) return;
+      if (internal) {
+        if (response.status === 202) {
+          pending = {visitor:data.visitor,view:data.view,started:Date.now()};
+          extra.hidden = false;
+          try { consent.checked = sessionStorage.getItem(consentKey) === '1'; } catch {}
+          requestExtra();
+        }
+        return;
+      }
       // 202 asks for IPv4, 200 for missing network details, 201 for both.
       let ipv4;
       if (response.status === 202 || response.status === 201) {
         try {
-          const ip = await fetch('https://api.ipify.org?format=json', {...options, signal:AbortSignal.timeout(3000)});
+          const ip = await fetch(ipv4Url, {...options, signal:AbortSignal.timeout(3000)});
           if (ip.ok) ipv4 = (await ip.json()).ip;
           if (enabled() && view === data.view && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(ipv4)) {
             await post({version:2, action:'ipv4', visitor:data.visitor, view, ipv4});
@@ -188,6 +257,7 @@
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     visitor = view = null;
+    resetCheck();
     preference();
     visit(true);
   });

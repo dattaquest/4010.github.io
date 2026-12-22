@@ -21,6 +21,8 @@ Cada adjunto debe pesar [menos de 2 GiB](https://docs.github.com/en/repositories
 
 Inicio y [Releases](https://dattaquest.github.io/4010.github.io/releases.html) distinguen las visitas, los clics de descarga y las salidas a GitHub. Los clics indican intención de descarga. El contador público de cada archivo proviene de GitHub y puede incluir descargas desde otras páginas. Las preferencias se administran desde **Privacidad y estadísticas**.
 
-Con Control Global de Privacidad (GPC), La 4010 agrupa las visitas y los clics por sesión de pestaña. Solo envía estos eventos al servicio de DattaQuest. El servidor usa los datos de la conexión, sin buscar otra dirección IP ni consultar servicios externos para completar la ubicación. La señal GPC por sí sola no identifica a Brave.
+Con Control Global de Privacidad (GPC), La 4010 agrupa las visitas y los clics por sesión de pestaña. Registra el tamaño en píxeles CSS que declara el navegador. Brave puede ajustar esas medidas. El servidor estima el proveedor por la IP de la conexión con datos locales de [IPtoASN](https://iptoasn.com/). Una VPN puede aparecer como proveedor. GPC por sí solo no identifica a Brave.
+
+Si la conexión llegó por IPv6 y hay GPC, la opción en **Privacidad y estadísticas** permite consultar también la IPv4 pública con [ipify](https://www.ipify.org/) para esta pestaña. Es voluntaria. Se hace una petición sin cookies, identificadores ni URL de referencia. Si no hay IPv4 disponible o la consulta falla, se conserva la visita con IPv6. No se deduce una dirección de la otra.
 
 La opción «Desactivar estadísticas» y la señal «No rastrear» (DNT) detienen los registros. Si el navegador bloquea la comunicación con DattaQuest, los enlaces de descarga siguen funcionando. En «Privacidad y estadísticas» podés consultar si el servidor recibió la visita.
